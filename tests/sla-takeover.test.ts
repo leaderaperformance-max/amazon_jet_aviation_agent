@@ -26,6 +26,7 @@ const { memRows, agentRows, contactBox, getAdminMock } = vi.hoisted(() => {
   return { memRows, agentRows, contactBox, getAdminMock }
 })
 vi.mock('@/lib/supabase/admin', () => ({ getAdminClient: getAdminMock }))
+vi.mock('@/lib/ia-disable', () => ({ isAIDisabled: vi.fn().mockResolvedValue(false), clearAIDisabled: vi.fn() }))
 
 vi.mock('@/lib/inboxes', () => ({
   loadInboxByChatwootId: vi.fn().mockResolvedValue({

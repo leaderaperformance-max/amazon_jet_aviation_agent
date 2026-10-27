@@ -10,6 +10,7 @@ import { toBrazilWhatsApp } from '@/lib/phone'
 import { getOpenSolicitacao } from '@/lib/solicitacoes'
 import { buildResellerDirective, buildQuoteContextDirective } from '@/lib/agent-directives'
 import { isHumanHandling } from '@/lib/human-handoff'
+import { isAIDisabled } from '@/lib/ia-disable'
 
 type Activity = 'responded' | 'newer_inbound' | 'silent'
 
@@ -40,13 +41,20 @@ const TAKEOVER_NUDGE =
 
 export async function checkAndTakeover(p: {
   sessionId: string; sinceAt: string; conversationId: number; chatwootInboxId: number
-}): Promise<{ action: 'skipped_responded' | 'skipped_newer' | 'skipped_human_handling' | 'took_over' | 'error'; error?: string }> {
+}): Promise<{ action: 'skipped_responded' | 'skipped_newer' | 'skipped_human_handling' | 'skipped_disabled' | 'took_over' | 'error'; error?: string }> {
   // 🚧 Vendedor humano está na conversa? A IA NÃO volta. Quem desativou a IA foi um
   // humano de propósito — reassumir atropela o atendimento dele (reclamação real:
   // "desativei e ela do nada mandou mensagem pro cliente").
   // Também cobre a corrida em que o humano respondeu SEGUNDOS ANTES do agendamento:
   // activitySince só enxerga o que veio depois de sinceAt e deixava passar.
   // Nota privada "#ia" depois da fala do atendente libera a IA (lib/human-handoff.ts).
+  // 🔒 Desligamento explícito: alguém mandou a IA sair desta conversa até segunda ordem.
+  // O resgate não pode religar por conta própria.
+  if (await isAIDisabled(p.sessionId)) {
+    console.log(`[sla-takeover] ${p.sessionId}: IA desligada nesta conversa — resgate não religa`)
+    return { action: 'skipped_disabled' }
+  }
+
   if (await isHumanHandling(p.sessionId)) {
     console.log(`[sla-takeover] ${p.sessionId}: humano conduzindo a conversa — IA não reassume`)
     return { action: 'skipped_human_handling' }

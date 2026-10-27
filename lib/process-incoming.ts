@@ -27,6 +27,7 @@ import { buildResellerDirective, buildQuoteContextDirective } from '@/lib/agent-
 import { reachOutToClient } from '@/lib/proactive-client'
 import { clientSaidAOG } from '@/lib/urgency-guard'
 import { isHumanHandling } from '@/lib/human-handoff'
+import { clearAIDisabled } from '@/lib/ia-disable'
 import { mentionsPartNumberCandidate, SILENT_CAPTURE_DIRECTIVE } from '@/lib/quote-capture'
 
 /**
@@ -574,6 +575,10 @@ export async function processIncomingMessage(
     }
     return
   }
+
+  // Chegou aqui com a etiqueta = alguém religou a IA nesta conversa. Limpa um
+  // desligamento explícito anterior, senão o resgate de 15 min ficaria travado pra sempre.
+  if (hasAtendimentoIA) await clearAIDisabled(sessionId)
 
   const useQuepasa = !!(inbox.quepasa_host && inbox.quepasa_token)
   console.log(`[process] inbox=${inbox.id} conv=${conversationId} wasNew=${wasNew} hasIA=${hasAtendimentoIA} outbound=${useQuepasa ? 'quepasa' : 'chatwoot'}`)

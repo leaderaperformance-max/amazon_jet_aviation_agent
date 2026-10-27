@@ -2,6 +2,7 @@ import { getAdminClient } from '@/lib/supabase/admin'
 import { addLabel } from '@/lib/tags'
 import { SYSTEM_LABEL } from '@/lib/types'
 import { REACTIVATIONS_TABLE } from '@/lib/human-handoff'
+import { clearAIDisabled } from '@/lib/ia-disable'
 
 /**
  * "#ia" numa NOTA PRIVADA do Chatwoot = atendente devolvendo a conversa pra IA antes
@@ -34,6 +35,9 @@ export async function reactivateAI(input: {
       conversation_id: input.conversationId,
     }, { onConflict: 'session_id' })
   if (error) throw new Error(`reativação da IA falhou: ${error.message}`)
+
+  // "#ia" também desfaz um desligamento explícito (lib/ia-disable.ts).
+  await clearAIDisabled(input.sessionId)
 
   // Sem a etiqueta a conversa continua em handoff — "#ia" devolve a etiqueta também.
   try {

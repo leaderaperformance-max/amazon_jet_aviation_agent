@@ -5,6 +5,7 @@ const { upsert, addLabelMock } = vi.hoisted(() => ({
   addLabelMock: vi.fn(),
 }))
 vi.mock('@/lib/supabase/admin', () => ({ getAdminClient: vi.fn(() => ({ from: vi.fn(() => ({ upsert })) })) }))
+vi.mock('@/lib/ia-disable', () => ({ isAIDisabled: vi.fn().mockResolvedValue(false), clearAIDisabled: vi.fn() }))
 vi.mock('@/lib/tags', () => ({ addLabel: addLabelMock }))
 
 import { isReactivationCommand, reactivateAI } from '@/lib/ia-reactivation'

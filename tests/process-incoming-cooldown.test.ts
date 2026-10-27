@@ -23,6 +23,7 @@ vi.mock('@/lib/solicitacoes', () => ({
   formatNumero: (n: number) => `#${String(n).padStart(4, '0')}`,
 }))
 vi.mock('@/lib/human-handoff', () => ({ isHumanHandling: vi.fn() }))
+vi.mock('@/lib/ia-disable', () => ({ isAIDisabled: vi.fn().mockResolvedValue(false), clearAIDisabled: vi.fn() }))
 
 import { processIncomingMessage } from '@/lib/process-incoming'
 import { upsertContact } from '@/lib/contacts'
@@ -169,5 +170,15 @@ describe('captura silenciosa: atendente humano na conversa, mas a cotação vai 
     m(runAgent).mockRejectedValue(new Error('openai 500'))
     await expect(processIncomingMessage(inbox as never, handoff as never, FCU)).resolves.toBeUndefined()
     expect(scheduleSlaTakeover).toHaveBeenCalled()
+  })
+})
+
+describe('resgate de 15 min não religa conversa desligada de propósito', () => {
+  it('IA desligada → o resgate sai sem fazer nada', async () => {
+    const { isAIDisabled } = await import('@/lib/ia-disable')
+    m(isAIDisabled).mockResolvedValue(true)
+    const { checkAndTakeover } = await import('@/lib/sla-takeover')
+    const r = await checkAndTakeover({ sessionId: 'x@s.whatsapp.net', sinceAt: new Date().toISOString(), conversationId: 1, chatwootInboxId: 45 })
+    expect(r.action).toBe('skipped_disabled')
   })
 })
