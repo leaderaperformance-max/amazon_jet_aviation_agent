@@ -71,26 +71,30 @@ describe('processAttachment', () => {
     expect(result).toContain('1 sheet(s)')
   })
 
-  it('retorna null pra tipo verdadeiramente não suportado', async () => {
+  // Anexo que não deu pra ler AVISA, não some. Antes voltava null: a mensagem chegava
+  // vazia e a IA seguia como se nada tivesse sido enviado (caso MOB Aviation, 10/12/2026).
+  it('formato não suportado: avisa e proíbe usar PN antigo', async () => {
     const result = await processAttachment({
       data_url: 'https://x.com/video.mp4',
       content_type: 'video/mp4',
       file_type: 'file',
     })
-    expect(result).toBeNull()
+    expect(result).toContain('ANEXO NÃO LIDO')
+    expect(result).toContain('NUNCA use Part Numbers de mensagens anteriores')
   })
 
-  it('retorna null se download falha', async () => {
+  it('download falhou: avisa, não devolve vazio', async () => {
     mockDownload.mockRejectedValue(new Error('boom'))
     const result = await processAttachment({
       data_url: 'https://x.com/fail.ogg',
       content_type: 'audio/ogg',
       file_type: 'audio',
     })
-    expect(result).toBeNull()
+    expect(result).toContain('ANEXO NÃO LIDO')
   })
 
-  it('retorna fallback amigável se PDF escaneado', async () => {
+  it('PDF escaneado continua com o recado específico (mandar foto das páginas)', async () => {
+    mockDownload.mockResolvedValue(Buffer.from('%PDF-1.4 scan'))
     mockExtract.mockRejectedValue(new Error('PDF parece escaneado'))
     const result = await processAttachment({
       data_url: 'https://x.com/scan.pdf',
@@ -99,5 +103,21 @@ describe('processAttachment', () => {
     })
     expect(result).toContain('escaneado')
     expect(result).toContain('foto das páginas')
+  })
+
+  // O bug real: o Chatwoot entregou o RFQ em PDF com content_type "image/svg+xml".
+  it('PDF rotulado como imagem pelo Chatwoot vai pro extrator de PDF, não pra visão', async () => {
+    mockDownload.mockResolvedValue(Buffer.from('%PDF-1.4\n34 itens'))
+    mockExtract.mockResolvedValue({ text: '01 Gasket Set LW-13377 1', numPages: 1 })
+    const result = await processAttachment({
+      data_url: 'https://x.com/MOB_Aviation_O540_RFQ.pdf',
+      content_type: 'image/svg+xml',
+      file_type: 'file',
+      extension: 'pdf',
+    })
+    expect(mockExtract).toHaveBeenCalled()
+    expect(mockAnalyze).not.toHaveBeenCalled()
+    expect(result).toContain('[DOCUMENTO PDF')
+    expect(result).toContain('LW-13377')
   })
 })
