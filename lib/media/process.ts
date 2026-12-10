@@ -39,7 +39,8 @@ export function unreadableNotice(name: string): string {
 
 export function unsupportedNotice(name: string): string {
   return `[⚠️ ANEXO NÃO LIDO — ${name}]: formato não suportado (leio PDF, planilha, imagem e áudio). ${NAO_INVENTE} ` +
-    `Peça os Part Numbers por texto, foto ou PDF.`
+    `Se o arquivo deveria trazer peças, peça os Part Numbers por texto, foto ou PDF; se era outra coisa (um contato, um vídeo), ` +
+    `siga a conversa normalmente sem comentar o arquivo.`
 }
 
 export function scannedPdfNotice(name: string): string {
